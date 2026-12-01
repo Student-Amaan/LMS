@@ -7,6 +7,7 @@ const errorMiddleware = require("./middlewares/error.middleware");
 const courseRouter = require("./module/courses/course.routes");
 const cookieParser = require("cookie-parser");
 const studentRouter = require("./module/student/student.routes");
+const batchRouter = require("./module/batch/batch.routes");
 
 
 const app = express();
@@ -26,7 +27,8 @@ app.get("/users", (req, res) => {
 
 app.use("/api/v1", authRouter);
 app.use("/api/v1", courseRouter);
-app.use("/api/v1", studentRouter)
+app.use("/api/v1", studentRouter);
+app.use("/api/v1", batchRouter)
 
 // Error middleware must be after routes
 app.use(errorMiddleware);

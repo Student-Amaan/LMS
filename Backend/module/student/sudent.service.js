@@ -38,7 +38,7 @@ const registerStudent = async (data) => {
   return student;
 };
 
-const getAllStudents = async(id) => {
+const getAllStudents = async() => {
   const students = await Student.find()
   if(students.length === 0){
     throw new AppError("No record found", 404)
