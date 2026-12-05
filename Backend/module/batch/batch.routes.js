@@ -1,8 +1,12 @@
 const authenticate = require("../../middlewares/auth.middleware");
 const authorize = require("../../middlewares/authorization");
-const { createBatchController } = require("./batch.controller");
+const {
+  createBatchController,
+  getAllBatchesController,
+  getSingelBatchController,
+  getBatchesByNameController,
+} = require("./batch.controller");
 const express = require("express");
-
 
 const batchRouter = express.Router();
 
@@ -13,4 +17,26 @@ batchRouter.post(
   createBatchController,
 );
 
-module.exports = batchRouter
+batchRouter.get(
+  "/batches",
+  authenticate,
+  authorize("admin"),
+  getAllBatchesController,
+);
+
+batchRouter.get(
+  "/batches/:id",
+  authenticate,
+  authorize("admin"),
+  getSingelBatchController,
+);
+
+// GET /batches/name/:name
+batchRouter.get(
+  "/batches/name/:name",
+  authenticate,
+  authorize("admin"),
+  getBatchesByNameController,
+);
+
+module.exports = batchRouter;
