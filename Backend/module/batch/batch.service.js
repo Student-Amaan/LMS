@@ -4,10 +4,40 @@ const Course = require("../courses/course.model");
 const Batch = require("./batch.model");
 
 // field validation function
-function validateFields(data){
+function validateFields(data) {
   let validFields = ["name", "course", "startDate", "endDate"];
-  let invalidFields = Object.keys(data).filter(field => !validFields.includes(field));
-  return invalidFields
+  let invalidFields = Object.keys(data).filter(
+    (field) => !validFields.includes(field),
+  );
+  return invalidFields;
+}
+
+function validateDate(startDate, endDate) {
+  // Date validation
+  const start = new Date(startDate);
+  const end = new Date(endDate);
+
+  if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+    throw new AppError("Please provide valid dates", 400);
+  }
+
+  // Today validation
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  if (start < today) {
+    throw new AppError("Start date cannot be in the past", 400);
+  }
+
+  if (end < today) {
+    throw new AppError("End date cannot be in the past", 400);
+  }
+
+  // End date validation
+  if (end <= start) {
+    throw new AppError("End date must be after start date", 400);
+  }
+  return {start, end}
 }
 
 const createBatch = async (data) => {
@@ -48,30 +78,7 @@ const createBatch = async (data) => {
     throw new AppError("Batch name already registered for this course", 409);
   }
 
-  // Date validation
-  const start = new Date(startDate);
-  const end = new Date(endDate);
-
-  if (isNaN(start.getTime()) || isNaN(end.getTime())) {
-    throw new AppError("Please provide valid dates", 400);
-  }
-
-  // Today validation
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  if (start < today) {
-    throw new AppError("Start date cannot be in the past", 400);
-  }
-
-  if (end < today) {
-    throw new AppError("End date cannot be in the past", 400);
-  }
-
-  // End date validation
-  if (end <= start) {
-    throw new AppError("End date must be after start date", 400);
-  }
+  const {start, end} = validateDate(startDate, endDate)
 
   const batch = await Batch.create({
     name: normalizedName,
@@ -96,7 +103,7 @@ const getSingleBatch = async (id) => {
 };
 
 const getBatchesByName = async (name) => {
-   const normalizedName = normalizeField(name);
+  const normalizedName = normalizeField(name);
   const batches = await Batch.find({
     name: normalizedName,
   }).populate("course", "name status");
@@ -108,18 +115,63 @@ const getBatchesByName = async (name) => {
   return batches;
 };
 
-const updateBatch = async (data, id) => {
+const updateBatch = async (id, data) => {
   if (!data)
     throw new AppError("At least one field is required for update", 400);
+
+  const allowedFields = ["startDate", "endDate"];
+  const invalidFields = Object.keys(data).filter(
+    (field) => !allowedFields.includes(field),
+  );
+
+  if (invalidFields.length > 0) {
+    throw new AppError(`Only ${allowedFields.join(" & ")} are allowed to update`, 400);
+  }
+
+  const { startDate, endDate } = data;
+  if(!startDate || !endDate){
+    throw new AppError("At least one field is required to update", 400)
+  }
+
   const batchExists = await Batch.findById(id);
+
   if (!batchExists) throw new AppError("Batch not found", 404);
-  const { name, startDate, endDate } = data;
+
+  if(batchExists.status !== "upcoming"){
+    throw new AppError("Only upcomping batches can be updated", 422)
+  }
+
+  const {start, end} = validateDate(startDate, endDate);
+  
+  batchExists.startDate = start;
+  batchExists.endDate = end;
+  await batchExists.save();
+  return batchExists
 
 };
+
+const activatBatch = async(id) => {
+  const batch = await Batch.findById(id);
+  if(!batch) throw new AppError("Batch not found", 404);
+
+  if(batch.status !== "upcoming"){
+    throw new AppError("Only upcoming batch can be activated", 422)
+  }
+
+  const course = await Course.findById(batch.course);
+  if(!course){
+    throw new AppError("Course not found", 404)
+  }
+  if(course.status !== "active"){
+    throw new AppError("This course is currently inactive", 422)
+  }
+  
+}
 
 module.exports = {
   createBatch,
   getAllBatches,
   getSingleBatch,
-  getBatchesByName
+  getBatchesByName,
+  updateBatch
 };

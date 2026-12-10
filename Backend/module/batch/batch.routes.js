@@ -5,6 +5,7 @@ const {
   getAllBatchesController,
   getSingelBatchController,
   getBatchesByNameController,
+  updateBatchController
 } = require("./batch.controller");
 const express = require("express");
 
@@ -37,6 +38,13 @@ batchRouter.get(
   authenticate,
   authorize("admin"),
   getBatchesByNameController,
+);
+
+batchRouter.patch(
+  "/batches/:id/update",
+  authenticate,
+  authorize("admin"),
+  updateBatchController,
 );
 
 module.exports = batchRouter;
